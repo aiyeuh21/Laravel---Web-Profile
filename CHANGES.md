@@ -1,146 +1,106 @@
-# Changelog - Role-Based Service Management & UI Updates
+# Changelog 🎉
 
-## Overview
+> Ringkasan perubahan utama dan panduan singkat untuk versi ini.
 
-Implemented role-based authentication system with admin and regular user roles. Admin users can manage (CRUD) services/jasa, while regular users can only view services and order via WhatsApp.
+**Versi**: 1.0 — **Tanggal**: 2026-05-21
 
-## Changes Made
+## Daftar Isi
 
-### 1. Database Migrations
+- [Sorotan](#sorotan)
+- [Perubahan (Kategori)](#perubahan-kategori)
+- [Cara Pakai](#cara-pakai)
+- [Setup Database](#setup-database)
+- [Rekomendasi Keamanan](#rekomendasi-keamanan)
+- [File yang Diubah](#file-yang-diubah)
 
-- **File**: `database/migrations/2026_05_21_000005_add_role_to_users_table.php`
-  - Added `role` column to users table
-  - Default value: `'user'`
-  - Allows future expansion to other roles (super-admin, moderator, etc.)
+---
 
-### 2. Models
+## Sorotan
 
-- **File**: `app/Models/User.php`
-  - Added `'role'` to `$fillable` array
-  - Added `$attributes` property with default `'role' => 'user'`
+- ✨ Role-based auth: Tambah kolom `role` (admin & user)
+- 🛠️ Admin dapat melakukan CRUD untuk `Jasa`/`Services`
+- 📱 Order via WhatsApp untuk pengguna biasa (pre-fill pesan)
+- 🎨 Perbaikan UI: hero image, overlay, dan tombol yang konsisten
 
-### 3. Authentication
+## Perubahan (Kategori)
 
-- **File**: `app/Http/Controllers/Auth/RegisterController.php`
-  - Automatically assigns new registrants `role => 'user'`
-  - Admin users must be created manually or via seeder
+<details>
+<summary><strong>Added</strong> — fitur baru</summary>
 
-### 4. Database Seeding
+- `role` pada tabel `users` (default: `user`)
+- Seeder akun `admin` dan `test` untuk pengujian cepat
+</details>
 
-- **File**: `database/seeders/DatabaseSeeder.php`
-  - Seeder creates two users:
-    1. **Test User** (regular user)
-       - Email: `test@example.com`
-       - Role: `user`
-    2. **Admin User** (for managing services)
-       - Email: `admin@example.com`
-       - Password: `secret123`
-       - Role: `admin`
+<details>
+<summary><strong>Changed</strong> — perbaikan & refactor</summary>
 
-### 5. Service Controller
+- Tambahkan `role` ke `app/Models/User.php` dan default attribute
+- Atur register flow agar user baru mendapat `role: user`
+- UI: perbaikan hero, overlay, dan tombol pada halaman depan
+- Tampilan `services/index` dan `services/show` menyesuaikan role
+</details>
 
-- **File**: `app/Http/Controllers/ServiceController.php`
-  - Protected actions (`create`, `store`, `edit`, `update`, `destroy`)
-  - Only allow users with `role === 'admin'`
-  - Returns 403 (Forbidden) for non-admin users
+<details>
+<summary><strong>Fixed</strong> — bug kecil & akses</summary>
 
-### 6. Service Views - Index
+- Proteksi route/controller untuk tindakan admin (403 untuk non-admin)
+- Hapus duplikasi HTML pada halaman kontak
+</details>
 
-- **File**: `resources/views/services/index.blade.php`
-  - Admin users see:
-    - "Tambah Jasa" (Add Service) button
-    - Edit and Delete action buttons
-  - Regular users see:
-    - "Pesan" (Order) button
-    - Links to WhatsApp: `https://wa.me/6289660329648`
-    - Message format: "saya tertarik menggunakan jasa {service_name}"
+## Cara Pakai
 
-### 7. Service Views - Show Detail
+**Untuk Admin**
 
-- **File**: `resources/views/services/show.blade.php`
-  - Admin users see:
-    - Edit button
-    - Delete button
-  - Regular users see:
-    - "Pesan via WA" button linking to WhatsApp
-
-### 8. UI Updates
-
-- **File**: `resources/views/index.blade.php`
-  - Removed `hero-section` class from hero section
-  - Both "Get in Touch" and "Learn More" buttons now route to `contact` page
-
-- **File**: `public/css/style.css`
-  - Updated `.hero-section` to use `background-image: url("/img/eybanner1.jpg")`
-  - Added dark overlay `rgba(0,0,0,0.55)` for text readability
-  - Applied same styling to `.lets-connect-section`
-
-- **File**: `resources/views/contact.blade.php`
-  - Added Login and Register buttons for guest users
-  - Cleaned up duplicate HTML structure
-  - Improved form layout with proper Blade structure
-
-## How to Use
-
-### For Admin
-
-1. Login with:
+1. Login:
    - Email: `admin@example.com`
    - Password: `secret123`
 
-2. Navigate to "Jasa" (Services) menu
-3. Create, edit, or delete services
+2. Masuk ke menu _Jasa_ untuk membuat/edit/hapus layanan.
 
-### For Regular Users
+**Untuk Pengguna Biasa**
 
-1. Register a new account (auto-assigned `user` role)
-2. Navigate to "Jasa" menu
-3. View available services
-4. Click "Pesan" button to order via WhatsApp
-5. Message will pre-fill: "saya tertarik menggunakan jasa {service_name}"
+1. Daftar akun baru (otomatis mendapat `role: user`).
+2. Buka menu _Jasa_, klik _Pesan_ untuk menghubungi via WhatsApp.
 
-## Database Setup
+Pesan yang terbuka di WhatsApp otomatis berisi: "saya tertarik menggunakan jasa {service_name}"
 
-After deployment, run:
+## Setup Database
+
+Jalankan perintah berikut setelah deploy:
 
 ```bash
 php artisan migrate
 php artisan db:seed
 ```
 
-This will:
+Ini akan menambahkan kolom `role` dan membuat akun test/admin.
 
-- Add `role` column to users table
-- Create test user and admin user accounts
+## Rekomendasi Keamanan
 
-## Security Recommendations
+- Ganti password admin segera setelah login pertama.
+- Terapkan middleware berbasis role pada route untuk proteksi ekstra.
+- Tambahkan policy/authorization untuk operasi pada `Service`.
+- Pertimbangkan integrasi resmi WhatsApp API jika ingin otomatisasi pesan.
 
-1. Change admin password after first login
-2. Consider implementing role-based middleware for route protection
-3. Add authorization policies for service management
-4. Implement proper WhatsApp API integration if needed (currently uses direct link)
+## File yang Diubah
 
-## Files Modified
-
-- `database/migrations/2026_05_21_000005_add_role_to_users_table.php` (NEW)
-- `app/Models/User.php`
-- `app/Http/Controllers/Auth/RegisterController.php`
-- `app/Http/Controllers/ServiceController.php`
-- `database/seeders/DatabaseSeeder.php`
-- `resources/views/services/index.blade.php`
-- `resources/views/services/show.blade.php`
-- `resources/views/index.blade.php`
-- `resources/views/contact.blade.php`
-- `public/css/style.css`
-
-## Test Accounts
-
-| Role  | Email             | Password      |
-| ----- | ----------------- | ------------- |
-| Admin | admin@example.com | secret123     |
-| User  | test@example.com  | (via factory) |
+- database/migrations/2026_05_21_000005_add_role_to_users_table.php (NEW)
+- app/Models/User.php
+- app/Http/Controllers/Auth/RegisterController.php
+- app/Http/Controllers/ServiceController.php
+- database/seeders/DatabaseSeeder.php
+- resources/views/services/index.blade.php
+- resources/views/services/show.blade.php
+- resources/views/index.blade.php
+- resources/views/contact.blade.php
+- public/css/style.css
 
 ---
 
-**Date**: May 21, 2026
-**Version**: 1.0
+Jika Anda mau, saya bisa:
+
+- Menambahkan badge versi/ci otomatis di atas
+- Mengubah gaya penulisan menjadi bahasa Inggris
+- Menyusun release notes terpisah per fitur
+
+Lihat file di [CHANGES.md](CHANGES.md)
